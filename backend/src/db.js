@@ -5,7 +5,7 @@
 //   db.js 的其余代码无需改动（两者暴露一致的集合接口）。
 import { createLiteDb } from './mongo-lite.js'
 
-const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017'
+const uri = process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://127.0.0.1:27017'
 const dbName = process.env.MONGO_DB || 'geo'
 
 // mongo = 当前生效的数据库句柄（官方 Db 或 mongo-lite 句柄），由 init() 赋值

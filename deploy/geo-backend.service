@@ -1,0 +1,23 @@
+[Unit]
+Description=GEO Platform Backend API
+After=network.target mongod.service
+Wants=mongod.service
+
+[Service]
+Type=simple
+User=geoapp
+Group=geoapp
+WorkingDirectory=/opt/geo-platform/backend
+# NodeSource 安装路径为 /usr/bin/node；若用 nvm 请改为实际路径
+ExecStart=/usr/bin/node server.js
+Environment=NODE_ENV=production
+Environment=PORT=3003
+# backend/.env 由 server.js 自行读取（含 MONGODB_URI / SESSION_SECRET / LLM_*），无需在此重复
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=geo-backend
+
+[Install]
+WantedBy=multi-user.target
