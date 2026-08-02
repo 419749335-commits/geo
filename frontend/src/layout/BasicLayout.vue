@@ -306,7 +306,9 @@ function logout() {
   color: #fff;
 }
 .side-menu :deep(.arco-menu-pop-sub-menu-title),
-.side-menu :deep(.arco-menu-sub-menu-title) {
+.side-menu :deep(.arco-menu-sub-menu-title),
+.side-menu :deep(.arco-menu-pop-header),
+.side-menu :deep(.arco-menu-inline-header) {
   border-radius: 10px;
   margin-bottom: 6px;
   color: var(--text-2);
@@ -315,14 +317,18 @@ function logout() {
   font-size: 14px;
   transition: all 0.2s ease;
 }
-.side-menu :deep(.arco-menu-sub-menu-title:hover) {
+.side-menu :deep(.arco-menu-sub-menu-title:hover),
+.side-menu :deep(.arco-menu-pop-header:hover),
+.side-menu :deep(.arco-menu-inline-header:hover) {
   background: rgba(59, 108, 255, 0.12);
   color: #fff;
 }
 .side-menu :deep(.arco-menu-inline .arco-menu-item) {
   margin-bottom: 4px;
 }
-.side-menu :deep(.arco-menu-item.arco-menu-selected) {
+.side-menu :deep(.arco-menu-item.arco-menu-selected),
+.side-menu :deep(.arco-menu-pop-header.arco-menu-selected),
+.side-menu :deep(.arco-menu-inline-header.arco-menu-selected) {
   background: linear-gradient(90deg, rgba(59, 108, 255, 0.22) 0%, rgba(34, 211, 238, 0.12) 100%);
   color: #fff;
   font-weight: 600;
