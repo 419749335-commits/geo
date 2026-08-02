@@ -6,12 +6,25 @@ import articlesRouter from './src/routes/articles.js'
 import accountRouter from './src/routes/account.js'
 import settingsRouter from './src/routes/settings.js'
 import modelsRouter from './src/routes/models.js'
+import sensitiveRouter from './src/routes/sensitive.js'
 import collectionRouter from './src/routes/collection.js'
 import assetsRouter from './src/routes/assets.js'
+import knowledgesRouter from './src/routes/knowledges.js'
+import goalsRouter from './src/routes/goals.js'
+import imageAlbumsRouter from './src/routes/image-albums.js'
+import imageMaterialsRouter from './src/routes/image-materials.js'
+import videoAlbumsRouter from './src/routes/video-albums.js'
+import videoMaterialsRouter from './src/routes/video-materials.js'
+import articleTemplatesRouter from './src/routes/article-templates.js'
+import videosRouter from './src/routes/videos.js'
+import publishRouter from './src/routes/publish.js'
+import articleBatchTasksRouter from './src/routes/article-batch-tasks.js'
 import identityRouter from './src/routes/identity.js'
 import mediaAccountsRouter from './src/routes/media-accounts.js'
 import { requireAuth } from './src/middleware/auth.js'
 import { init } from './src/db.js'
+import { startScheduler } from './src/services/task-scheduler.js'
+import { startAutoPublishScheduler } from './src/services/auto-publish-scheduler.js'
 import { readFileSync, existsSync } from 'fs'
 
 // 零依赖读取 backend/.env（LLM 配置等），不覆盖已有环境变量
@@ -36,7 +49,8 @@ const app = express()
 const PORT = process.env.PORT || 3003
 
 app.use(cors())
-app.use(express.json())
+app.use(express.json({ limit: '100mb' }))
+app.use(express.urlencoded({ extended: true, limit: '100mb' }))
 
 // 健康检查
 app.get('/api/v1/health', (req, res) => {
@@ -52,10 +66,21 @@ app.use('/api/v1', requireAuth, articlesRouter)
 app.use('/api/v1', requireAuth, accountRouter)
 app.use('/api/v1', requireAuth, settingsRouter)
 app.use('/api/v1', requireAuth, modelsRouter)
+app.use('/api/v1', requireAuth, sensitiveRouter)
 app.use('/api/v1', requireAuth, collectionRouter)
 app.use('/api/v1', requireAuth, assetsRouter)
 app.use('/api/v1', requireAuth, identityRouter)
 app.use('/api/v1', requireAuth, mediaAccountsRouter)
+app.use('/api/v1', requireAuth, knowledgesRouter)
+app.use('/api/v1', requireAuth, goalsRouter)
+app.use('/api/v1', requireAuth, imageAlbumsRouter)
+app.use('/api/v1', requireAuth, imageMaterialsRouter)
+app.use('/api/v1', requireAuth, videoAlbumsRouter)
+app.use('/api/v1', requireAuth, videoMaterialsRouter)
+app.use('/api/v1', requireAuth, articleTemplatesRouter)
+app.use('/api/v1', requireAuth, videosRouter)
+app.use('/api/v1', requireAuth, publishRouter)
+app.use('/api/v1', requireAuth, articleBatchTasksRouter)
 
 // 兜底 404
 app.use('/api', (req, res) => {
@@ -65,6 +90,10 @@ app.use('/api', (req, res) => {
 // 先初始化数据库（连接 MongoDB + 种子数据），再启动 HTTP 服务
 init()
   .then(() => {
+    // 启动文章批量创作异步调度器 / Worker
+    startScheduler()
+    // 启动文章自动发布定时调度器
+    startAutoPublishScheduler()
     app.listen(PORT, () => {
       console.log(`[geo-platform-backend] API running at http://localhost:${PORT}`)
     })

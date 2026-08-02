@@ -227,3 +227,30 @@ sudo systemctl restart geo-backend
 | 前端刷新子路由 404 | Nginx 缺 `try_files ... /index.html`，已包含在模板中 |
 | 静态资源 403 | `/opt/geo-platform` 目录权限：`chown -R geoapp:geoapp` |
 | 训练功能不调大模型 | 未配 `LLM_API_KEY`，走本地兜底；去「系统设置 → 模型管理」配置 |
+
+---
+
+## 十二、多平台发布服务与自动发布调度器
+
+### 12.1 自动发布调度器
+
+后端 `server.js` 启动后会自动拉起 `startAutoPublishScheduler()`（`backend/src/services/auto-publish-scheduler.js`）：
+
+- 每 **30 秒**扫描 `auto_publish_tasks` 中 `status='pending'` 且 `scheduledAt <= now` 的任务；
+- 到点后调用统一发布器，把关联文章推送到所选授权渠道，结果写入发布日志（`publish_logs`）；
+- **单次任务**（`executeMode='once'`）执行后置为终态；**循环任务**（`executeMode='loop'`）用 cron 计算下次执行时间并重置为 `pending`，失败则置 `failed` 并停止循环；
+- 调度器随后端进程启停，**无需单独启动**。
+
+### 12.2 多平台发布
+
+统一入口为 `backend/src/services/platform-publisher.js` 的 `publishToPlatform(account, article)`，按 `account.platform` 分发：
+
+| 平台 | 实现状态 | 接入要求 |
+|------|----------|----------|
+| 微信公众号 | ✅ 真实接入 | 媒体渠道填真实 AppID/AppSecret；微信公众平台「IP 白名单」加 **ECS 公网 IP**（否则报 `40164 invalid ip`）。流程：获取 access_token（2h 缓存）→ 上传封面 → 草稿箱 → 提交发布 |
+| 今日头条 / 百家号 / 搜狐号 / 小红书 / 网易号 / 哔哩哔哩 / 企鹅号 / 值得买 / 抖音 / 快手 / 携程 | ⚠️ 占位实现 | 当前返回「开放接口尚未接入」的明确提示，便于后续替换真实 SDK |
+
+- **调试模式**：启动后端时设 `PUBLISH_SIMULATE=1`，所有平台返回模拟发布成功（不会真正推送），便于本地联调 UI 全流程；生产部署请勿设置。
+- **生产扩展**：拿到任一平台开放 API 凭证后，只需替换 `platform-publisher.js` 中对应的 `publishToXxx` 函数，发布路由与调度器无需改动。
+
+> 微信接入注意：access_token 缓存 2 小时；若更换服务器 IP，需在微信后台同步更新白名单后方可发布成功。

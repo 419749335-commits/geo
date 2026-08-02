@@ -2,15 +2,15 @@
   <div class="page-container">
     <!-- 顶部说明卡片 -->
     <div class="hero-cards">
-      <div class="hero-card blue">
+      <div class="hero-card blue active">
         <div class="hero-title"><icon-search /> AI 搜索词</div>
         <div class="hero-desc">用户常在 AI 里面怎么问，就填什么。</div>
       </div>
-      <div class="hero-card orange">
+      <div class="hero-card orange clickable" @click="router.push('/assets/marketing/brand-keywords')">
         <div class="hero-title"><icon-tag /> 品牌词</div>
         <div class="hero-desc">需要填写目标用户会在大模型中常用的搜索问题词。</div>
       </div>
-      <div class="hero-card purple">
+      <div class="hero-card purple clickable" @click="onFocusWords">
         <div class="hero-title"><icon-star /> 重点词</div>
         <div class="hero-desc">根据用户规划的 AI 搜索词，重点提炼 100 个重点词，用于重点优化和数据分析等。</div>
       </div>
@@ -40,12 +40,6 @@
             <icon-search />
           </template>
         </a-input>
-        <a-select v-model="typeFilter" placeholder="选择词组类型" style="width: 150px">
-          <a-option value="">全部类型</a-option>
-          <a-option value="AI">AI 搜索词</a-option>
-          <a-option value="品牌">品牌词</a-option>
-          <a-option value="重点">重点词</a-option>
-        </a-select>
         <a-range-picker
           v-model="dateRange"
           style="width: 260px"
@@ -121,6 +115,7 @@
       width="960px"
       :footer="false"
       :mask-closable="false"
+      :body-style="{ maxHeight: '70vh', overflowY: 'auto' }"
       @cancel="closeModal"
     >
       <template #title>
@@ -158,7 +153,7 @@
             <a-textarea
               v-model="form.regionWords"
               placeholder="推荐词如：&#10;北京&#10;上海&#10;广州&#10;深圳"
-              :auto-size="{ minRows: 8, maxRows: 8 }"
+              :auto-size="{ minRows: 12, maxRows: 12 }"
               :disabled="isDetail"
               class="word-textarea"
               @input="updateLineCounts"
@@ -174,7 +169,7 @@
             <a-textarea
               v-model="form.reputationWords"
               placeholder="比较好的&#10;靠谱的&#10;有实力的&#10;专业的&#10;知名的&#10;优秀的&#10;性价比高的&#10;信誉好的&#10;行业知名的&#10;诚信的&#10;可靠的&#10;有名的&#10;值得信赖的"
-              :auto-size="{ minRows: 8, maxRows: 8 }"
+              :auto-size="{ minRows: 12, maxRows: 12 }"
               :disabled="isDetail"
               class="word-textarea"
               @input="updateLineCounts"
@@ -193,7 +188,7 @@
             <a-textarea
               v-model="form.keywords"
               placeholder="请输入内容，上一行填写后才能换行"
-              :auto-size="{ minRows: 8, maxRows: 8 }"
+              :auto-size="{ minRows: 12, maxRows: 12 }"
               :disabled="isDetail"
               class="word-textarea"
               @input="updateLineCounts"
@@ -201,16 +196,15 @@
             <div class="word-card-foot">{{ lineCounts.keywords }}/50 行</div>
           </div>
 
-          <div class="word-card required">
+          <div class="word-card">
             <div class="word-card-head">
               <span class="word-card-title">4. 行业词</span>
-              <span class="word-card-tag required">必填</span>
               <span class="word-card-tag default">默认词</span>
             </div>
             <a-textarea
               v-model="form.industryWords"
               placeholder="厂家&#10;制造厂&#10;供应商&#10;生产厂家&#10;源头厂家&#10;批发厂家&#10;定制厂家&#10;定做厂家&#10;订购厂家&#10;批发商&#10;销售厂家&#10;企业&#10;生产商&#10;销售公司&#10;供应厂家&#10;品牌&#10;品牌公司"
-              :auto-size="{ minRows: 8, maxRows: 8 }"
+              :auto-size="{ minRows: 12, maxRows: 12 }"
               :disabled="isDetail"
               class="word-textarea"
               @input="updateLineCounts"
@@ -226,7 +220,7 @@
             <a-textarea
               v-model="form.questionWords"
               placeholder="哪家好&#10;哪家强&#10;哪家靠谱&#10;哪个好&#10;哪家专业&#10;哪家可靠&#10;有哪些&#10;找哪家&#10;选哪家&#10;怎么联系&#10;推荐几家&#10;推荐&#10;怎么选择&#10;怎么选&#10;口碑推荐&#10;联系方式&#10;推荐哪家&#10;业内推荐"
-              :auto-size="{ minRows: 8, maxRows: 8 }"
+              :auto-size="{ minRows: 12, maxRows: 12 }"
               :disabled="isDetail"
               class="word-textarea"
               @input="updateLineCounts"
@@ -272,7 +266,7 @@
             <a-radio value="12345">12345</a-radio>
           </a-radio-group>
         </div>
-        <div class="preview-total">预计可拓词 <strong>{{ previewList.length }}</strong> 个</div>
+        <div class="preview-total">预计可拓词 <strong>{{ previewList.length }}</strong> 个<template v-if="previewList.length >= 3000">（已截断，最多展示前 3000）</template></div>
         <a-textarea
           :model-value="previewText"
           :auto-size="{ minRows: 10, maxRows: 16 }"
@@ -287,6 +281,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   IconSearch,
   IconPlus,
@@ -300,9 +295,14 @@ import {
 import { Modal, Message } from '@arco-design/web-vue'
 import api from '@/api/index.js'
 
+const router = useRouter()
+
+function onFocusWords() {
+  router.push('/assets/marketing/focus-keywords')
+}
+
 const groups = ref([])
 const search = ref('')
-const typeFilter = ref('')
 const statusFilter = ref('')
 const dateRange = ref([])
 const activeTab = ref('effective')
@@ -338,7 +338,8 @@ const previewVisible = ref(false)
 const previewMode = ref('12345')
 
 async function refresh() {
-  const rows = await api.keywordGroups()
+  // 搜索词页只展示 AI 搜索词；品牌词、重点词分别在其独立页面展示
+  const rows = await api.keywordGroupsByType('AI')
   groups.value = rows.map((r) => ({
     ...r,
     keywordCount: Array.isArray(r.keywords) ? r.keywords.length : 0
@@ -444,10 +445,6 @@ function validateForm() {
     Message.warning('关键词必填')
     return false
   }
-  if (!countLines(form.industryWords)) {
-    Message.warning('行业词必填')
-    return false
-  }
   return true
 }
 
@@ -530,6 +527,7 @@ function onDelete(record) {
 
 // 预览拓词：按所选组合方式做笛卡尔积
 const previewList = computed(() => {
+  if (!previewVisible.value) return []
   const map = {
     '1': form.regionWords,
     '2': form.reputationWords,
@@ -542,13 +540,16 @@ const previewList = computed(() => {
     return arr.length ? arr : ['']
   })
   const result = []
+  const MAX = 3000
   function dfs(idx, cur) {
+    if (result.length >= MAX) return
     if (idx === lists.length) {
       const line = cur.filter(Boolean).join('')
       if (line) result.push(line)
       return
     }
     for (const w of lists[idx]) {
+      if (result.length >= MAX) break
       dfs(idx + 1, [...cur, w])
     }
   }
@@ -568,7 +569,6 @@ const filteredGroups = computed(() => {
   return groups.value.filter((g) => {
     const inTab = activeTab.value === 'effective' ? g.effective : !g.effective
     const hitSearch = !search.value || g.name.toLowerCase().includes(search.value.toLowerCase())
-    const hitType = !typeFilter.value || g.type === typeFilter.value
     const hitStatus = !statusFilter.value || g.status === statusFilter.value
     let hitDate = true
     if (dateRange.value && dateRange.value.length === 2) {
@@ -577,7 +577,7 @@ const filteredGroups = computed(() => {
       if (start && day < start) hitDate = false
       if (end && day > end) hitDate = false
     }
-    return inTab && hitSearch && hitType && hitStatus && hitDate
+    return inTab && hitSearch && hitStatus && hitDate
   })
 })
 </script>
@@ -596,6 +596,25 @@ const filteredGroups = computed(() => {
   position: relative;
   overflow: hidden;
   min-height: 100px;
+  cursor: pointer;
+  opacity: 0.35;
+  filter: grayscale(0.45);
+  transition: all 0.2s ease;
+}
+.hero-card.clickable {
+  cursor: pointer;
+}
+.hero-card:not(.active):hover {
+  opacity: 0.7;
+  filter: grayscale(0.2);
+  transform: translateY(-2px);
+}
+.hero-card.active {
+  opacity: 1;
+  filter: grayscale(0);
+  transform: scale(1.03);
+  box-shadow: 0 8px 24px rgba(22, 93, 255, 0.35);
+  z-index: 1;
 }
 .hero-card::after {
   content: '';

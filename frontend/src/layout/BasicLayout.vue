@@ -17,7 +17,7 @@
       <a-menu
         theme="dark"
         :selected-keys="selectedKeys"
-        :default-open-keys="['/assets', '/assets/marketing', '/assets/materials', '/settings']"
+        :default-open-keys="['/assets', '/assets/marketing', '/assets/materials', '/content', '/content/articles', '/publish', '/publish/articles', '/publish/videos', '/settings']"
         class="side-menu"
         @menu-item-click="onMenuClick"
       >
@@ -114,16 +114,16 @@ const allMenus = [
     key: '/assets',
     title: '建资产',
     icon: IconFolder,
-    children: [
-      {
-        key: '/assets/marketing',
-        title: '营销库',
         children: [
-          { key: '/assets/marketing/keywords', title: '关键词' },
-          { key: '/assets/marketing/knowledge', title: '知识库' },
-          { key: '/assets/marketing/goals', title: '营销目标' }
-        ]
-      },
+          {
+            key: '/assets/marketing',
+            title: '营销库',
+            children: [
+              { key: '/assets/marketing/keywords', title: '关键词' },
+              { key: '/assets/marketing/knowledge', title: '知识库' },
+              { key: '/assets/marketing/goals', title: '营销目标' }
+            ]
+          },
       {
         key: '/assets/materials',
         title: '素材库',
@@ -134,8 +134,47 @@ const allMenus = [
       }
     ]
   },
-  { key: '/content', title: '创内容', icon: IconEdit },
-  { key: '/publish', title: '发全域', icon: IconSend },
+  {
+    key: '/content',
+    title: '创内容',
+    icon: IconEdit,
+    children: [
+      {
+        key: '/content/articles',
+        title: '文章管理',
+        children: [
+          { key: '/content/articles/template', title: '文章模版' },
+          { key: '/content/articles/batch', title: '文章批量创作' },
+          { key: '/content/articles/create', title: '文章创作' }
+        ]
+      },
+      { key: '/content/videos', title: '视频管理' }
+    ]
+  },
+  {
+    key: '/publish',
+    title: '发全域',
+    icon: IconSend,
+    children: [
+      {
+        key: '/publish/articles',
+        title: '文章发布',
+        children: [
+          { key: '/publish/articles/auto', title: '文章自动发布' },
+          { key: '/publish/articles/logs', title: '文章发布日志' },
+          { key: '/publish/articles/tasks', title: '文章发布任务' },
+          { key: '/publish/articles/records', title: '文章发布记录' }
+        ]
+      },
+      {
+        key: '/publish/videos',
+        title: '视频发布',
+        children: [
+          { key: '/publish/videos/records', title: '视频发布记录' }
+        ]
+      }
+    ]
+  },
   { key: '/monitor', title: '盯数据', icon: IconEye },
   { key: '/account', title: '账户管理', icon: IconUser },
   {
@@ -146,13 +185,28 @@ const allMenus = [
     children: [
       { key: '/settings', title: '监测平台' },
       { key: '/settings/certifications', title: '企业认证审核' },
-      { key: '/settings/models', title: '模型管理' }
+      { key: '/settings/models', title: '模型管理' },
+      { key: '/settings/sensitive', title: '敏感词配置' }
     ]
   }
 ]
 const menus = allMenus.filter((m) => !m.adminOnly || role === 'admin')
 
-const selectedKeys = computed(() => [route.path])
+// 关键词相关子页面（品牌词/重点词编辑等）统一高亮「关键词」菜单
+function menuKeyForPath(path) {
+  if (path === '/assets/marketing/brand-keywords' || path.startsWith('/assets/marketing/brand-keywords/')) {
+    return '/assets/marketing/keywords'
+  }
+  if (path === '/assets/marketing/focus-keywords' || path.startsWith('/assets/marketing/focus-keywords/')) {
+    return '/assets/marketing/keywords'
+  }
+  // 文章详情/新增等子页面统一高亮「文章创作」菜单
+  if (path === '/content/articles/detail' || path === '/content/articles/create-form') {
+    return '/content/articles/create'
+  }
+  return path
+}
+const selectedKeys = computed(() => [menuKeyForPath(route.path)])
 
 function findChain(path) {
   for (const m of menus) {
@@ -169,7 +223,7 @@ function findChain(path) {
   }
   return ['首页']
 }
-const titleChain = computed(() => findChain(route.path))
+const titleChain = computed(() => findChain(menuKeyForPath(route.path)))
 
 function onMenuClick(key) {
   router.push(key)

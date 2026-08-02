@@ -12,6 +12,7 @@ function issueToken(user) {
     userId: user.id,
     role: user.role,
     name: user.name,
+    company: user.company || '',
     expiresAt
   })
   return token

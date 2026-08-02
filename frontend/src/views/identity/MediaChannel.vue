@@ -81,7 +81,7 @@
               <a-table-column title="账号信息" data-index="accountInfo" ellipsis>
                 <template #cell="{ record }">{{ record.accountInfo || '—' }}</template>
               </a-table-column>
-              <a-table-column title="AppKey" data-index="appKey" ellipsis>
+              <a-table-column title="AppKey（AppID）" data-index="appKey" ellipsis>
                 <template #cell="{ record }">
                   <span class="credential-mask">{{ maskCredential(record.appKey) }}</span>
                 </template>
@@ -152,11 +152,11 @@
         <a-form-item label="账号信息">
           <a-input v-model="form.accountInfo" placeholder="平台昵称 / 账号ID / 主页链接" />
         </a-form-item>
-        <a-form-item label="AppKey" required>
-          <a-input v-model="form.appKey" placeholder="平台开放接口的 AppKey（发布必填）" />
+        <a-form-item label="AppKey（AppID / 应用ID）" required>
+          <a-input v-model="form.appKey" placeholder="微信公众号开发者ID（AppID），发布必填" />
         </a-form-item>
         <a-form-item label="AppSecret" required>
-          <a-input-password v-model="form.appSecret" placeholder="平台开放接口的 AppSecret（发布必填）" />
+          <a-input-password v-model="form.appSecret" placeholder="微信公众号开发者密钥（AppSecret），发布必填" />
         </a-form-item>
         <a-form-item label="授权状态">
           <a-select v-model="form.authStatus" placeholder="请选择">
@@ -321,11 +321,16 @@ async function save() {
     return
   }
   if (!form.appKey.trim()) {
-    Message.warning('请输入 AppKey（发布必填）')
+    Message.warning('请输入 AppKey / AppID（发布必填）')
     return
   }
   if (!form.appSecret.trim()) {
     Message.warning('请输入 AppSecret（发布必填）')
+    return
+  }
+  // 微信公众号：appid 必须是 wx 开头的 18 位
+  if (form.platform === '微信公众号' && !/^wx[a-f0-9]{16}$/i.test(form.appKey.trim())) {
+    Message.warning('微信公众号 AppID 格式不正确，应为 wx 开头的 18 位字符串')
     return
   }
   try {

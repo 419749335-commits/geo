@@ -23,7 +23,21 @@ const COLL = {
   dashboardOverview: 'dashboard_overview',
   certifications: 'certifications',
   mediaAccounts: 'media_accounts',
-  models: 'models'
+  models: 'models',
+  sensitiveWords: 'sensitive_words',
+  knowledges: 'knowledges',
+  marketingGoals: 'marketing_goals',
+  imageAlbums: 'image_albums',
+  imageMaterials: 'image_materials',
+  videoAlbums: 'video_albums',
+  videoMaterials: 'video_materials',
+  articleTemplates: 'article_templates',
+  videos: 'videos',
+  publishTasks: 'publish_tasks',
+  publishLogs: 'publish_logs',
+  autoPublishRules: 'auto_publish_rules',
+  articleBatchTasks: 'article_batch_tasks',
+  articleTaskLogs: 'article_task_logs'
 }
 
 // ---- 种子数据（首次运行写入，之后以数据库为准） ----

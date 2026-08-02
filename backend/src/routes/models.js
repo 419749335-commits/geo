@@ -27,8 +27,8 @@ function maskKey(k) {
   return '****' + String(k).slice(-4)
 }
 
-// GET /api/v1/settings/models —— 列出全部模型（admin）
-router.get('/settings/models', requireRole('admin'), async (req, res) => {
+// GET /api/v1/settings/models —— 列出全部模型（所有已登录用户可查看，供选择调用）
+router.get('/settings/models', async (req, res) => {
   const rows = await db.all('models')
   res.json(rows.map((m) => ({ ...m, apiKey: maskKey(m.apiKey) })))
 })

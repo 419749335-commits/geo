@@ -44,8 +44,8 @@ export async function resolveModelConfig(scenario) {
   return null
 }
 
-// 本地敏感词库（违规内容类，避免政治类词汇；可按需扩充）
-const SENSITIVE_WORDS = [
+// 本地敏感词库（违规内容类，避免政治类词汇；可作为数据库为空时的兜底，并可被后台配置覆盖）
+export const SENSITIVE_WORDS = [
   // 色情
   '色情', '裸聊', '约炮', '淫秽', '成人电影',
   // 赌博
@@ -58,17 +58,42 @@ const SENSITIVE_WORDS = [
   '杀人', '绑架', '勒索', '制造炸弹', '违禁药品'
 ]
 
-export function localSensitiveCheck(text) {
+// 内存缓存：敏感词库（60s TTL），避免每次保存都查库
+let _sensitiveCache = null
+let _sensitiveCacheAt = 0
+const SENSITIVE_TTL = 60 * 1000
+
+async function loadSensitiveWords() {
+  const now = Date.now()
+  if (_sensitiveCache && now - _sensitiveCacheAt < SENSITIVE_TTL) return _sensitiveCache
+  try {
+    const rows = await db.all('sensitiveWords')
+    const words = Array.from(
+      new Set((rows || []).map((r) => (r && r.word ? r.word : '').trim()).filter(Boolean))
+    )
+    if (words.length) {
+      _sensitiveCache = words
+      _sensitiveCacheAt = now
+      return words
+    }
+  } catch (e) {
+    console.warn('[sensitive] 读取敏感词库失败，使用兜底词库：', e.message)
+  }
+  return SENSITIVE_WORDS
+}
+
+export async function localSensitiveCheck(text) {
+  const words = await loadSensitiveWords()
   const hits = []
   const t = text || ''
-  for (const w of SENSITIVE_WORDS) {
+  for (const w of words) {
     if (w && t.includes(w)) hits.push(w)
   }
   return hits
 }
 
 export async function llmSensitiveCheck(text, modelConfig) {
-  const localHits = localSensitiveCheck(text)
+  const localHits = await localSensitiveCheck(text)
   const cfg = modelConfig || null
   if (!cfg || !cfg.apiKey) {
     return { safe: localHits.length === 0, hits: localHits, source: 'local' }
@@ -94,29 +119,34 @@ export async function llmSensitiveCheck(text, modelConfig) {
 
 function buildPrompt({ productName, keywords }) {
   const core = (Array.isArray(keywords) && keywords.length ? keywords.join('、') : productName) || productName
-  return `任务目标：输入产品名称【${productName || core}】，按照下面5个分类，批量生成搜索拓展词，每个分类单独分行输出，每个分类最多50条。
-分类定义：
-1.地区词：国内省市、城市名称，用于地域搜索；
-2.口碑词：形容商家实力、品质、靠谱程度的修饰形容词；
-3.关键词：核心产品名称（就是输入的产品名，少量衍生别名）；
-4.行业词：厂家、工厂、供应商、定制、批发这类商业身份词汇；
-5.问答词：用户提问句式，哪家好、哪里买、多少钱这类疑问短语。
+  return `任务目标：基于产品名称【${productName || core}】和核心关键词【${core}】，生成搜索拓展词。
+重要说明：核心关键词已由用户提供，你【不需要】生成关键词，只需生成下面 4 类拓展词。
 
-规则要求：
+必须输出的 4 个分类（严格按此顺序，每个分类单独成块，并用【分类名】标注）：
+【地区词】国内省市、城市名称，用于地域搜索；
+【口碑词】形容商家实力、品质、靠谱程度的修饰形容词；
+【行业词】厂家、工厂、供应商、定制、批发这类商业身份词汇；
+【问答词】用户提问句式，如哪家好、哪里买、多少钱这类疑问短语。
+
+数量要求（必须严格遵守）：
+1.每个分类只生成 5 到 10 条，绝不能超过 10 条；
+2.不要输出关键词分类。
+
+格式要求：
 1.每一类词汇一条占一行，不要标点符号；
 2.贴合B2B工业品、实体工厂采购搜索习惯；
 3.词汇不要重复，符合百度/抖音搜索引擎用户真实搜索习惯；
-4.严格区分5个板块，清晰标注【地区词】【口碑词】【关键词】【行业词】【问答词】；
+4.严格区分 4 个板块，清晰标注【地区词】【口碑词】【行业词】【问答词】；
 5.参考示例词汇风格，不要生成口语化无效词汇。
 
 参考示例库：
 地区词参考：北京、上海、广州、深圳
 口碑词参考：比较好的、靠谱的、有实力的、专业的、知名的、优秀的、性价比高的、信誉好的
-行业词参考：厂家、制造厂、供应商、生产厂家、源头厂家、批发厂家、定制厂家、定做厂家
+行业词参考：厂家、制造厂、供应商、生产厂家、源头厂家、批发厂家、定制厂家
 问答词参考：哪家好、哪家强、哪家靠谱、哪个好、哪家专业、哪家可靠、有哪些、找哪家
 
-用户输入的核心词：${core}
-接下来请按照规范输出5类拓展词。`
+用户输入的核心关键词：${core}
+接下来请按照规范输出 4 类拓展词（地区词、口碑词、行业词、问答词），每类 5-10 条。`
 }
 
 export async function generateExpandWords({ productName, keywords, modelConfig }) {
@@ -163,20 +193,20 @@ const QUESTION_POOL = [
 function mockGenerate(productName, keywords) {
   const name = (productName || (Array.isArray(keywords) && keywords[0]) || '产品').trim()
   const core = Array.isArray(keywords) && keywords.length ? keywords : [name]
-  const keywordLines = [...new Set([name, ...core.slice(0, 8)])].filter(Boolean)
-  const questionLines = QUESTION_POOL.slice(0, 24).map((q) => `${name}${q}`)
+  const keywordLines = Array.from(new Set(core)).filter(Boolean)
+  const questionLines = QUESTION_POOL.slice(0, 10).map((q) => `${name}${q}`)
   return {
-    regionWords: REGION_POOL.slice(0, 30),
-    reputationWords: REPUTATION_POOL,
+    regionWords: REGION_POOL.slice(0, 10),
+    reputationWords: REPUTATION_POOL.slice(0, 10),
     keywords: keywordLines,
-    industryWords: INDUSTRY_POOL,
+    industryWords: INDUSTRY_POOL.slice(0, 10),
     questionWords: questionLines
   }
 }
 
 // ---- 工具函数 ----
 
-async function chatCompletion(prompt, temperature = 0.8, modelConfig) {
+export async function chatCompletion(prompt, temperature = 0.8, modelConfig) {
   const cfg = modelConfig || { provider: 'deepseek', baseUrl: LLM_BASE_URL, apiKey: LLM_API_KEY, model: LLM_MODEL }
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 60000)
@@ -262,7 +292,7 @@ function parseCategories(text) {
       .map((s) => s.replace(/^\s*[-*•\d.、]+/, '').trim())
       .filter(Boolean)
       .filter((w) => !w.includes('参考') && !w.includes('示例') && w.length <= 30)
-    result[key] = lines.slice(0, 50)
+    result[key] = lines.slice(0, 10)
   }
   return result
 }
