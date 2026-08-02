@@ -254,3 +254,34 @@ sudo systemctl restart geo-backend
 - **生产扩展**：拿到任一平台开放 API 凭证后，只需替换 `platform-publisher.js` 中对应的 `publishToXxx` 函数，发布路由与调度器无需改动。
 
 > 微信接入注意：access_token 缓存 2 小时；若更换服务器 IP，需在微信后台同步更新白名单后方可发布成功。
+
+## 十三、数据迁移（把开发库数据一起发布）
+
+部署时若要把本机 MongoDB（`geo` 库）已有的业务数据（账号、关键词组、文章、知识库、媒体渠道、自动发布任务等）一并带到 ECS，可按以下步骤操作。
+
+### 13.1 在本机（开发机）导出数据
+
+后端已提供零依赖导出脚本（无需联网装官方 `mongodump`）：
+
+```bash
+cd backend
+node _export.mjs          # 读取本机 127.0.0.1:27017/geo，导出到 data/export-YYYY-MM-DD.json
+```
+
+导出的 `data/export-YYYY-MM-DD.json` 已包含全部集合（users、keyword_groups、articles、media_accounts、knowledges、auto_publish_rules … 共 25 个）。该文件会随部署包一起传过去。
+
+### 13.2 在 ECS 上导入数据（覆盖式）
+
+部署包里的 `backend/restore-data.mjs` 用于导入；它会对每个同名集合先 `deleteMany({})` 再 `insertMany`，属于**覆盖式导入**，请在空库或确认可接受覆盖时执行：
+
+```bash
+cd /opt/geo-platform/backend
+ALLOW_DATA_RESTORE=1 node restore-data.mjs data/export-YYYY-MM-DD.json
+```
+
+### 13.3 注意事项
+
+- 导入会**清空并覆盖** ECS 上同名集合；若 ECS 已运行产生过数据，请先备份（在 ECS 上 `mongodump --db geo`）再导入。
+- `users` 集合含 `admin` / `13800000000` 两个账号（密码 `admin` / `123456`），会一并导入；生产建议改密码。
+- `media_accounts` 中若含测试凭证（如 appKey=`11111`），导入后需在「立身份 → 媒体渠道」改为真实 AppID/AppSecret，并把 ECS 公网 IP 加入对应平台 IP 白名单。
+- 导入后重启后端使数据生效：`sudo systemctl restart geo-backend`。
